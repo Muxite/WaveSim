@@ -3,6 +3,7 @@
 #include <cuda_runtime.h>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 #define CUDA_CHECK(call) do { cudaError_t err_ = (call); if (err_ != cudaSuccess) { \
 	std::fprintf(stderr, "CUDA error %s at %s:%d: %s\n", cudaGetErrorString(err_), __FILE__, __LINE__, #call); \
@@ -73,7 +74,10 @@ void calculate_wave_cuda_kernel_times(int rows, int cols, float speed, int warmu
 	for (int i = 0; i < 3; i++)
 	{
 		CUDA_CHECK(cudaMalloc((void**)&d[i], size));
-		CUDA_CHECK(cudaMemset(d[i], 0, size));
+		// nonzero data so timing does not depend on all-zero memory
+		std::vector<float> h((size_t)(rows + 2) * (cols + 2));
+		for (size_t k = 0; k < h.size(); k++) h[k] = (float)((k * 2654435761u) % 1000) * 0.001f;
+		CUDA_CHECK(cudaMemcpy(d[i], h.data(), size, cudaMemcpyHostToDevice));
 	}
 	int num_elements = (rows + 2) * (cols + 2);
 	int blocks = (num_elements + 255) / 256;

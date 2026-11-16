@@ -1,0 +1,9 @@
+add_executable(wavesim_bench wavesim_bench.cpp)
+target_link_libraries(wavesim_bench PRIVATE wavecore)
+target_compile_definitions(wavesim_bench PRIVATE
+	WS_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
+	WS_CXX_FLAGS="${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_RELEASE}"
+	WS_CUDA_FLAGS="${CMAKE_CUDA_FLAGS} ${CMAKE_CUDA_FLAGS_RELEASE}"
+	WS_CUDA_ARCH="${CMAKE_CUDA_ARCHITECTURES}"
+	WS_COMPILER="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+	WS_NVCC="${CMAKE_CUDA_COMPILER_VERSION}")
