@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-16T23:22:30Z",
+  "commit": "dba24d19d09b16af3f2563c90f27df47cba93367",
+  "command": "./build/bench/wavesim_bench --repeats 25 --warmup 5 --commit dba24d19d09b16af3f2563c90f27df47cba93367 --out /tmp/ws/run1.json ",
+  "repeats": 25, "warmup": 5,
+  "hardware": {"gpu": "NVIDIA GeForce RTX 5070 Ti, 595.99.02, 16303 MiB", "gpu_state_at_start": "0 %, 7875 MiB, 300 MHz, 3210 MHz, 13.49 W", "loadavg_at_start": "8.36 7.56 4.79", "cpu": "AMD Ryzen 7 3700X 8-Core Processor", "logical_cpus": 16, "physical_cores": 8},
+  "build": {"type": "Release", "cxx": "GNU 13.3.0", "cxx_flags": " -O3 -DNDEBUG", "nvcc": "13.4.92", "cuda_flags": " -O3 -DNDEBUG", "cuda_arch": "120", "openmp": true, "omp_max_threads": 16},
+  "notes": "gpu_frame = world::update() on the CUDA path as the app runs it: 3 cudaMalloc, 2 H2D copies, memset, kernel, D2H copy, 3 cudaFree, pageable host memory; no SFML draw or display. gpu_kernel = kernel only, device-resident, cudaEvent. All floats FP32.",
+  "grids": [
+    {"cols": 960, "rows": 540,
+      "gpu_kernel_only": {"median_ms": 0.0069, "p95_ms": 0.0077, "min_ms": 0.0046, "max_ms": 0.0078},
+      "gpu_frame": {"median_ms": 0.9954, "p95_ms": 1.0817, "min_ms": 0.9456, "max_ms": 1.1094},
+      "cpu_serial": {"median_ms": 0.1801, "p95_ms": 0.1922, "min_ms": 0.1781, "max_ms": 0.2042},
+      "cpu_openmp_16_threads": {"median_ms": 6.4093, "p95_ms": 8.4947, "min_ms": 4.6088, "max_ms": 14.0036, "threads": 16},
+      "cpu_openmp_8_threads": {"median_ms": 0.0454, "p95_ms": 0.1052, "min_ms": 0.0439, "max_ms": 0.3796, "threads": 8}
+    },
+    {"cols": 1920, "rows": 1080,
+      "gpu_kernel_only": {"median_ms": 0.0133, "p95_ms": 0.0164, "min_ms": 0.0128, "max_ms": 0.0165},
+      "gpu_frame": {"median_ms": 3.0301, "p95_ms": 3.2052, "min_ms": 2.8848, "max_ms": 3.3225},
+      "cpu_serial": {"median_ms": 1.4750, "p95_ms": 1.6966, "min_ms": 1.3675, "max_ms": 1.8031},
+      "cpu_openmp_16_threads": {"median_ms": 7.1250, "p95_ms": 12.9499, "min_ms": 4.1618, "max_ms": 12.9969, "threads": 16},
+      "cpu_openmp_8_threads": {"median_ms": 0.5474, "p95_ms": 0.6414, "min_ms": 0.4817, "max_ms": 1.3275, "threads": 8}
+    },
+    {"cols": 3840, "rows": 2160,
+      "gpu_kernel_only": {"median_ms": 0.1211, "p95_ms": 0.1225, "min_ms": 0.1186, "max_ms": 0.1240},
+      "gpu_frame": {"median_ms": 11.1741, "p95_ms": 11.9460, "min_ms": 10.2538, "max_ms": 12.1475},
+      "cpu_serial": {"median_ms": 6.9672, "p95_ms": 8.1020, "min_ms": 6.3195, "max_ms": 8.3771},
+      "cpu_openmp_16_threads": {"median_ms": 10.9424, "p95_ms": 14.5770, "min_ms": 7.0844, "max_ms": 15.7598, "threads": 16},
+      "cpu_openmp_8_threads": {"median_ms": 5.6874, "p95_ms": 6.8770, "min_ms": 5.3132, "max_ms": 7.7157, "threads": 8}
+    }
+  ],
+  "loadavg_at_end": "9.82 7.90 4.93"
+}
