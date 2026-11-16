@@ -101,8 +101,8 @@ int main(int argc, char** argv)
 #ifdef _OPENMP
 	max_threads = omp_get_max_threads();
 #endif
-	std::vector<int> thread_counts = { max_threads };
-	if (max_threads > 8) thread_counts.push_back(8); // physical cores of this CPU
+	int physical = std::atoi(sh("lscpu -p=Core,Socket | grep -v '^#' | sort -u | wc -l").c_str());
+	std::vector<int> thread_counts = { physical > 0 ? physical : max_threads }; // physical cores, SMT ignored
 
 	const int grids[][2] = { { 960, 540 }, { 1920, 1080 }, { 3840, 2160 } };
 
@@ -123,7 +123,7 @@ int main(int argc, char** argv)
 		"false"
 #endif
 		", \"omp_max_threads\": " + std::to_string(max_threads) + "},\n";
-	j += "  \"notes\": \"gpu_frame = world::update() on the CUDA path as the app runs it: 3 cudaMalloc, 2 H2D copies, memset, kernel, D2H copy, 3 cudaFree, pageable host memory; no SFML draw or display. gpu_kernel = kernel only, device-resident, cudaEvent. All floats FP32.\",\n";
+	j += "  \"notes\": \"gpu_frame = world::update() on the CUDA path as the app runs it: 3 cudaMalloc, 2 H2D copies, memset, kernel, D2H copy, 3 cudaFree, pageable host memory; no SFML draw or display. gpu_resident_frame = CUDAResident update: buffers allocated once, pointers rotate, generator cells uploaded individually, one D2H copy of the newest field into pinned (registered) host memory. gpu_kernel = kernel only, device-resident, cudaEvent. All floats FP32.\",\n";
 	j += "  \"grids\": [\n";
 
 	for (size_t g = 0; g < sizeof grids / sizeof grids[0]; g++)
@@ -134,11 +134,13 @@ int main(int argc, char** argv)
 		calculate_wave_cuda_kernel_times(rows, cols, 0.4f, warmup, repeats, kms.data());
 		std::vector<double> kd(kms.begin(), kms.end());
 		auto gpu_frame = time_updates(UpdateMethod::CUDA, cols, rows, warmup, repeats);
+		auto resident = time_updates(UpdateMethod::CUDAResident, cols, rows, warmup, repeats);
 		auto serial = time_updates(UpdateMethod::Basic, cols, rows, warmup, repeats);
 
 		j += "    {\"cols\": " + std::to_string(cols) + ", \"rows\": " + std::to_string(rows) + ",\n      ";
 		j += json_stats("gpu_kernel_only", stats(kd)) + ",\n      ";
 		j += json_stats("gpu_frame", stats(gpu_frame)) + ",\n      ";
+		j += json_stats("gpu_resident_frame", stats(resident)) + ",\n      ";
 		j += json_stats("cpu_serial", stats(serial));
 		for (int t : thread_counts)
 		{

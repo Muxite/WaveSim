@@ -99,3 +99,49 @@ void calculate_wave_cuda_kernel_times(int rows, int cols, float speed, int warmu
 	for (int i = 0; i < 3; i++)
 		CUDA_CHECK(cudaFree(d[i]));
 }
+
+// Resident path: three device buffers live as long as the state; the host buffers are pinned in place.
+struct GpuState { float* d[3]; float* host[3]; size_t size; int rows, cols; };
+
+void* cuda_state_create(int rows, int cols, float* host0, float* host1, float* host2)
+{
+	GpuState* g = new GpuState{ {}, { host0, host1, host2 }, (size_t)(rows + 2) * (cols + 2) * sizeof(float), rows, cols };
+	for (int i = 0; i < 3; i++)
+	{
+		CUDA_CHECK(cudaMalloc((void**)&g->d[i], g->size));
+		CUDA_CHECK(cudaMemset(g->d[i], 0, g->size));
+		CUDA_CHECK(cudaHostRegister(g->host[i], g->size, cudaHostRegisterDefault));
+	}
+	return g;
+}
+
+void cuda_state_destroy(void* state)
+{
+	GpuState* g = (GpuState*)state;
+	for (int i = 0; i < 3; i++)
+	{
+		cudaHostUnregister(g->host[i]);
+		cudaFree(g->d[i]);
+	}
+	delete g;
+}
+
+void cuda_state_set(void* state, int buf, size_t index, float value)
+{
+	GpuState* g = (GpuState*)state;
+	CUDA_CHECK(cudaMemcpy(g->d[buf] + index, &value, sizeof(float), cudaMemcpyHostToDevice));
+}
+
+void cuda_state_step(void* state, int prev, int pres, int futu, float speed)
+{
+	GpuState* g = (GpuState*)state;
+	int num_elements = (g->rows + 2) * (g->cols + 2);
+	calculate_wave_kernel <<<(num_elements + 255) / 256, 256 >>> (g->d[prev], g->d[pres], g->d[futu], g->rows, g->cols, speed);
+	CUDA_CHECK(cudaGetLastError());
+}
+
+void cuda_state_download(void* state, int buf)
+{
+	GpuState* g = (GpuState*)state;
+	CUDA_CHECK(cudaMemcpy(g->host[buf], g->d[buf], g->size, cudaMemcpyDeviceToHost));
+}

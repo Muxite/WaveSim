@@ -10,10 +10,17 @@ world::world(int c, int r, float s, UpdateMethod method) : rows(r), cols(c), spe
 	}
 }
 
+world::~world()
+{
+	if (gpu) cuda_state_destroy(gpu);
+}
+
 float& world::get(uint8_t t, int x, int y)
 {	
 	int stride = cols + 2;
-	return map[(time_index + t) % 3][(y + 1) * stride + (x + 1)];
+	size_t i = (size_t)(y + 1) * stride + (x + 1);
+	if (track_dirty && t == 1) dirty.push_back(i);
+	return map[(time_index + t) % 3][i];
 }
 
 float world::lap(uint8_t t, int x, int y)
@@ -23,15 +30,20 @@ float world::lap(uint8_t t, int x, int y)
 
 void world::update()
 {
+	track_dirty = method == UpdateMethod::CUDAResident;
 	for (auto& generator : generators)
 	{
 		generator(*this, time_index);
 	}
+	track_dirty = false;
 
 	switch (method)
 	{
 		case UpdateMethod::CUDA:
 			calculate_cuda();
+			break;
+		case UpdateMethod::CUDAResident:
+			calculate_cuda_resident();
 			break;
 		case UpdateMethod::Parallel:
 			calculate_openmp();
@@ -89,6 +101,19 @@ void world::calculate_cuda()
 	);
 }
 
+void world::calculate_cuda_resident()
+{
+	if (!gpu)
+		gpu = cuda_state_create(rows, cols, map[0].data(), map[1].data(), map[2].data());
+	int pres = (time_index + 1) % 3;
+	for (size_t i : dirty)
+		cuda_state_set(gpu, pres, i, map[pres][i]); // generators wrote the host copy; send just those cells
+	dirty.clear();
+	int futu = (time_index + 2) % 3;
+	cuda_state_step(gpu, time_index % 3, pres, futu, speed);
+	cuda_state_download(gpu, futu); // the one copy per frame: the newest field, for drawing
+}
+
 void world::add_generator(std::function<void(world&, int)> generator)
 {
 	generators.push_back(generator);
@@ -99,6 +124,7 @@ std::string update_method_to_string(UpdateMethod m) {
 	case UpdateMethod::Basic: return "CPU (serial)";
 	case UpdateMethod::Parallel: return "CPU (OpenMP)";
 	case UpdateMethod::CUDA: return "CUDA (GPU Compute)";
+	case UpdateMethod::CUDAResident: return "CUDA (resident buffers)";
 	default: return "Unknown";
 	}
 }

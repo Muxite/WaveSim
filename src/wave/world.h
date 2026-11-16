@@ -11,7 +11,8 @@
 enum class UpdateMethod {
     Basic,
     Parallel,
-    CUDA
+    CUDA,
+    CUDAResident
 };
 
 std::string update_method_to_string(UpdateMethod method);
@@ -29,6 +30,9 @@ std::string update_method_to_string(UpdateMethod method);
 class world {
 private:
     float speed;
+    void* gpu = nullptr;          // resident device state (CUDAResident only)
+    bool track_dirty = false;     // record the cells generators write to the current field
+    std::vector<size_t> dirty;
 	UpdateMethod method;
 
 public:
@@ -43,6 +47,9 @@ public:
 	 * @param method Update method to use for simulation steps
      */
     world(int r, int c, float s, UpdateMethod method);
+    ~world();
+    world(const world&) = delete;
+    world& operator=(const world&) = delete;
     
 
     /**
@@ -86,6 +93,11 @@ public:
 	* #TODO: Implement boundary wrapping for CUDA version.
     */
     void calculate_cuda();
+
+    /**
+     * @brief CUDA with buffers kept on the device; only generator cells are uploaded and the newest field is copied back.
+     */
+    void calculate_cuda_resident();
 
     /**
      * @brief Add a wave generator to the simulation

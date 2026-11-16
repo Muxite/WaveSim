@@ -94,11 +94,27 @@ static int omp()
 	return same ? 0 : 1;
 }
 
+// 4: resident GPU buffers give the same field as the per-frame-copy GPU path and the CPU.
+static int resident()
+{
+	const int cols = 203, rows = 131, steps = 200;
+	world cpu(cols, rows, 0.4f, UpdateMethod::Basic), old_gpu(cols, rows, 0.4f, UpdateMethod::CUDA),
+		res(cols, rows, 0.4f, UpdateMethod::CUDAResident);
+	add_sources(cpu, cols, rows);
+	add_sources(old_gpu, cols, rows);
+	add_sources(res, cols, rows);
+	Diff dc, dg;
+	for (int s = 0; s < steps; s++) { cpu.update(); old_gpu.update(); res.update(); compare(cpu, res, dc); compare(old_gpu, res, dg); }
+	std::printf("resident: %d steps vs cpu max_abs=%.3e, vs old gpu max_abs=%.3e, peak=%.3e\n", steps, dc.max_abs, dg.max_abs, dc.peak);
+	return (dc.peak > 1.0 && dc.max_abs <= 1e-5 * dc.peak && dg.max_abs <= 1e-5 * dc.peak) ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
 	if (argc < 2) return 2;
 	if (!std::strcmp(argv[1], "agreement")) return agreement();
 	if (!std::strcmp(argv[1], "boundary")) return boundary();
 	if (!std::strcmp(argv[1], "omp")) return omp();
+	if (!std::strcmp(argv[1], "resident")) return resident();
 	return 2;
 }
