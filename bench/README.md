@@ -11,7 +11,10 @@ For each grid (960x540, 1920x1080, 3840x2160) it reports median, p95, min and ma
 
 - `gpu_kernel_only`: the kernel alone on device-resident buffers, timed with cudaEvent.
 - `gpu_frame`: `world::update()` on the CUDA path as the app runs it: three cudaMalloc, two host-to-device copies, a memset, the kernel, the copy back and three cudaFree, from pageable host memory. No drawing.
+- `gpu_resident_frame`: `UpdateMethod::CUDAResident`: buffers allocated once, pointers rotate between steps, generator cells uploaded one float at a time, and one device-to-host copy of the newest field per frame into pinned (cudaHostRegister) host memory. This is what the app pays after the resident change; `gpu_frame` is kept as the before.
 - `cpu_serial`: one thread.
-- `cpu_openmp_<N>_threads`: OpenMP over rows with N threads (`omp_get_max_threads()` and 8, the physical cores).
+- `cpu_openmp_<N>_threads`: OpenMP over rows with N threads (N = physical cores from `lscpu`, SMT ignored; 8 on the Ryzen 7 3700X).
 
 Before timing, each world runs 200 steps so the field holds a developed wave. Do not form a ratio between `gpu_kernel_only` and the CPU columns and call it the app's speedup: the app pays `gpu_frame`. Run on an idle machine; the JSON records the load average at start and end, and a loaded CPU makes the OpenMP rows slower than they should be.
+
+`results/2026-11-16-resident.json` holds 3 separate runs of the same command and a `summary` (median of the three medians, with the spread of the medians). `results/2026-11-16.json` is the earlier single run on a loaded machine, before the resident path and before the 16-thread row was dropped.
