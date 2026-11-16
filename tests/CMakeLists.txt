@@ -1,0 +1,5 @@
+add_executable(wavesim_tests wavesim_tests.cpp)
+target_link_libraries(wavesim_tests PRIVATE wavecore)
+add_test(NAME cpu_gpu_agreement COMMAND wavesim_tests agreement)
+add_test(NAME gpu_boundary COMMAND wavesim_tests boundary)
+add_test(NAME serial_openmp_agreement COMMAND wavesim_tests omp)
