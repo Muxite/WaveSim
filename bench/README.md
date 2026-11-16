@@ -18,3 +18,9 @@ For each grid (960x540, 1920x1080, 3840x2160) it reports median, p95, min and ma
 Before timing, each world runs 200 steps so the field holds a developed wave. Do not form a ratio between `gpu_kernel_only` and the CPU columns and call it the app's speedup: the app pays `gpu_frame`. Run on an idle machine; the JSON records the load average at start and end, and a loaded CPU makes the OpenMP rows slower than they should be.
 
 `results/2026-11-16-resident.json` holds 3 separate runs of the same command and a `summary` (median of the three medians, with the spread of the medians). `results/2026-11-16.json` is the earlier single run on a loaded machine, before the resident path and before the 16-thread row was dropped.
+
+## Results (2026-11-16)
+
+Keeping the three simulation buffers resident on the GPU cut the 4K (3840x2160) frame time from 10.09 ms to 1.28 ms, 7.9x, on an RTX 5070 Ti.
+
+At 4K the resident GPU frame is 3.7x faster than the same update on 8 OpenMP threads (4.69 ms) on an AMD Ryzen 7 3700X with 8 physical cores; at 1080p the grid fits in the CPU's L3 cache and OpenMP is faster (0.17 ms vs 0.32 ms).
