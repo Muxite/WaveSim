@@ -75,6 +75,11 @@ public:
 	void calculate_basic();
 
     /**
+     * @brief Same update as calculate_basic, parallelised over rows with OpenMP (serial if built without it).
+     */
+	void calculate_openmp();
+
+    /**
 	* @brief Calculate the next frame of simulation using CUDA acceleration on the GPU.
 	* MUST BE COMPILED WITH CUDA SUPPORT. NO WRAPPING SUPPORTED.
 	* #TODO: Implement boundary wrapping for CUDA version.

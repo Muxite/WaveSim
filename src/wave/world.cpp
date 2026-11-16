@@ -33,6 +33,9 @@ void world::update()
 		case UpdateMethod::CUDA:
 			calculate_cuda();
 			break;
+		case UpdateMethod::Parallel:
+			calculate_openmp();
+			break;
 		default:
 			calculate_basic();
 			break;
@@ -42,15 +45,36 @@ void world::update()
 	time_index++;
 }
 
-void world::calculate_basic()
+// One loop body for both CPU modes: serial (Basic) and OpenMP over rows (Parallel).
+static void calculate_cpu(world& w, float speed, bool parallel)
 {
-	for (int y = 0; y < rows; y++)
+	int stride = w.cols + 2;
+	const float* prev = w.map[w.time_index % 3].data();
+	const float* pres = w.map[(w.time_index + 1) % 3].data();
+	float* futu = w.map[(w.time_index + 2) % 3].data();
+	int rows = w.rows, cols = w.cols;
+	float c2 = speed * speed;
+
+#pragma omp parallel for if(parallel) schedule(static)
+	for (int y = 1; y <= rows; y++)
 	{
-		for (int x = 0; x < cols; x++)
+		for (int x = 1; x <= cols; x++)
 		{
-			get(2, x, y) = 2 * get(1, x, y) - get(0, x, y) + speed * speed * lap(1, x, y);
+			int i = y * stride + x;
+			float lap = pres[i + 1] + pres[i - 1] + pres[i + stride] + pres[i - stride] - 4 * pres[i];
+			futu[i] = 2 * pres[i] - prev[i] + c2 * lap;
 		}
 	}
+}
+
+void world::calculate_basic()
+{
+	calculate_cpu(*this, speed, false);
+}
+
+void world::calculate_openmp()
+{
+	calculate_cpu(*this, speed, true);
 }
 
 void world::calculate_cuda()
@@ -72,7 +96,8 @@ void world::add_generator(std::function<void(world&, int)> generator)
 
 std::string update_method_to_string(UpdateMethod m) {
 	switch (m) {
-	case UpdateMethod::Basic: return "CPU (Automatic Parallization)";
+	case UpdateMethod::Basic: return "CPU (serial)";
+	case UpdateMethod::Parallel: return "CPU (OpenMP)";
 	case UpdateMethod::CUDA: return "CUDA (GPU Compute)";
 	default: return "Unknown";
 	}
