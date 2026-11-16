@@ -4,9 +4,6 @@
 sine_generator::sine_generator(world& w, int x, int y, float amplitude, float frequency, float offset, unsigned int start, unsigned int end)
     : x(x), y(y), amplitude(amplitude), frequency(frequency), offset(offset), start(start), end(end)
 {
-    w.add_generator([this](world& w, int t) {
-        (*this)(w, t);
-        });
 }
 
 void sine_generator::operator()(world& w, int t)
@@ -20,9 +17,6 @@ void sine_generator::operator()(world& w, int t)
 sawtooth_generator::sawtooth_generator(world& w, int x, int y, float amplitude, float frequency, float offset, unsigned int start, unsigned int end)
     : x(x), y(y), amplitude(amplitude), frequency(frequency), offset(offset), start(start), end(end)
 {
-    w.add_generator([this](world& w, int t) {
-        (*this)(w, t);
-        });
 }
 
 void sawtooth_generator::operator()(world& w, int t)
@@ -38,9 +32,6 @@ void sawtooth_generator::operator()(world& w, int t)
 falling_sawtooth_generator::falling_sawtooth_generator(world& w, int x, int y, float amplitude, float frequency, float offset, unsigned int start, unsigned int end)
     : x(x), y(y), amplitude(amplitude), frequency(frequency), offset(offset), start(start), end(end)
 {
-    w.add_generator([this](world& w, int t) {
-        (*this)(w, t);
-        });
 }
 
 void falling_sawtooth_generator::operator()(world& w, int t)
@@ -56,9 +47,6 @@ void falling_sawtooth_generator::operator()(world& w, int t)
 square_generator::square_generator(world& w, int x, int y, float amplitude, float frequency, float offset, unsigned int start, unsigned int end)
     : x(x), y(y), amplitude(amplitude), frequency(frequency), offset(offset), start(start), end(end)
 {
-    w.add_generator([this](world& w, int t) {
-        (*this)(w, t);
-        });
 }
 
 void square_generator::operator()(world& w, int t)
